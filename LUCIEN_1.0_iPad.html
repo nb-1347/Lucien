@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b2b">
+<title>LUCIEN — Assistant personnel</title>
+<style>
+:root{--navy:#101b2b;--ink:#172235;--muted:#758196;--line:#e6eaf0;--paper:#f5f7fa;--blue:#356fe5;--pale:#eaf1ff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit}button{cursor:pointer}.app{min-height:100dvh;max-width:900px;margin:auto;display:flex;flex-direction:column}
+header{background:var(--navy);color:white;padding:calc(16px + env(safe-area-inset-top)) 18px 16px;display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;gap:10px;align-items:center}.mark{width:38px;height:38px;border:1px solid #53647b;border-radius:12px;display:grid;place-items:center;font-weight:700;color:#dce8ff}.brand strong{display:block;letter-spacing:1.5px}.brand small{font-size:10px;color:#aab8ca}
+.status{font-size:10px;color:#c5d2e2;border:1px solid #43536a;border-radius:20px;padding:7px 9px}
+main{padding:22px 17px 100px;flex:1}.view{display:none}.view.active{display:block}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);font-weight:700;margin:0 0 8px}
+h1{font-size:25px;letter-spacing:-.7px;margin:0 0 7px}h2{font-size:17px;margin:0 0 12px}.sub{color:var(--muted);line-height:1.5;margin:0 0 20px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin:13px 0}
+.welcome{background:linear-gradient(135deg,#17283d,#29496c);color:white;border:0;padding:20px}.welcome .eyebrow{color:#b4c8e3}.welcome p{color:#d5dfec;line-height:1.5;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:105px;text-align:left;color:var(--ink)}.tile b{display:block;font-size:14px}.tile small{display:block;color:var(--muted);margin-top:5px;line-height:1.35}.symbol{font-size:20px;margin-bottom:10px}
+.note{background:#fff8e9;border:1px solid #f1dfb8;border-radius:12px;padding:12px;color:#76551b;font-size:12px;line-height:1.5;margin-top:14px}
+.field{display:block;width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;background:white;margin:8px 0 12px;outline:none}.primary,.secondary{border-radius:11px;padding:11px 14px;font-weight:600}.primary{border:0;background:var(--blue);color:white}.secondary{border:1px solid var(--line);background:white;color:var(--ink)}
+.item{padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.item:last-child{border:0}.item small{display:block;color:var(--muted);margin-top:5px}.empty{font-size:13px;color:var(--muted);line-height:1.5}
+.chatlog{display:flex;flex-direction:column;gap:9px;margin:14px 0}.bubble{max-width:90%;padding:11px 13px;border-radius:14px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}.bot{background:white;border:1px solid var(--line);align-self:flex-start}.user{background:var(--blue);color:white;align-self:flex-end}.composer{display:flex;gap:7px;align-items:flex-end}.composer textarea{flex:1;min-width:0;min-height:46px;max-height:120px;border:1px solid var(--line);border-radius:11px;padding:11px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(15px);border-top:1px solid var(--line);padding:7px 5px calc(7px + env(safe-area-inset-bottom));display:flex;justify-content:center}.navinner{width:min(900px,100%);display:grid;grid-template-columns:repeat(5,1fr);gap:3px}.navbtn{border:0;background:transparent;color:#7b8799;border-radius:10px;padding:6px 1px;font-size:10px;display:flex;align-items:center;flex-direction:column;gap:4px}.navbtn span{font-size:18px}.navbtn.active{background:var(--pale);color:var(--blue);font-weight:700}
+@media(min-width:650px){main{padding:28px 25px 100px}.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="brand"><div class="mark">L.</div><div><strong>LUCIEN</strong><small>ASSISTANT PERSONNEL</small></div></div><div class="status">Prototype local</div></header>
+<main>
+<section class="view active" id="home">
+<p class="eyebrow">Espace personnel</p><h1>Bonjour.</h1><p class="sub">Un espace pour penser, créer et organiser.</p>
+<div class="panel welcome"><p class="eyebrow">LUCIEN · VERSION 1.0</p><h2>Ton assistant personnel, en construction.</h2><p>Cette première version prépare l’interface et le rangement local de tes informations. Le cerveau IA sera intégré après les tests de compatibilité.</p></div>
+<div class="grid">
+<button class="tile" onclick="show('chat')"><div class="symbol">◌</div><b>Assistant</b><small>Conversation de test</small></button>
+<button class="tile" onclick="show('memory')"><div class="symbol">⌁</div><b>Mémoire</b><small>Enregistrer des informations</small></button>
+<button class="tile" onclick="show('workshop')"><div class="symbol">▧</div><b>Atelier</b><small>Suivre tes projets</small></button>
+<button class="tile" onclick="show('library')"><div class="symbol">▤</div><b>Bibliothèque</b><small>Sauvegarder tes données</small></button>
+</div>
+<div class="note">Important : cette version ne contient pas encore de modèle IA. Elle ne prétend pas répondre intelligemment et ne contacte aucun service distant.</div>
+</section>
+<section class="view" id="chat"><p class="eyebrow">Conversation</p><h1>Assistant</h1><p class="sub">Zone de conversation de démonstration. Le moteur IA local sera connecté dans une prochaine étape.</p><div class="chatlog" id="chatlog"><div class="bubble bot">Bonjour. Je suis l’interface de LUCIEN. Mon moteur IA n’est pas encore connecté.</div></div><div class="composer"><textarea id="msg" placeholder="Écris un message…"></textarea><button class="primary" onclick="send()">Envoyer</button></div></section>
+<section class="view" id="memory"><p class="eyebrow">Données personnelles</p><h1>Mémoire</h1><p class="sub">Ajoute les informations que LUCIEN devra pouvoir retrouver.</p><div class="panel"><h2>Nouvelle information</h2><textarea id="memoryInput" class="field" rows="3" placeholder="Écris une information à conserver…"></textarea><button class="primary" onclick="addMemory()">Enregistrer</button></div><div class="panel"><h2>Informations enregistrées</h2><div id="memories" class="empty">Aucune information enregistrée.</div></div></section>
+<section class="view" id="workshop"><p class="eyebrow">Création</p><h1>Atelier</h1><p class="sub">Crée une fiche pour chaque idée ou projet.</p><div class="panel"><h2>Nouveau projet</h2><input id="projectName" class="field" placeholder="Nom du projet"><textarea id="projectDesc" class="field" rows="3" placeholder="Description ou objectif"></textarea><button class="primary" onclick="addProject()">Créer le projet</button></div><div class="panel"><h2>Projets</h2><div id="projects" class="empty">Aucun projet enregistré.</div></div></section>
+<section class="view" id="library"><p class="eyebrow">Archives</p><h1>Bibliothèque</h1><p class="sub">Tes notes et projets sont stockés dans le navigateur de cet appareil.</p><div class="panel"><h2>Sauvegarde</h2><p class="sub">Exporte une copie pour éviter de perdre tes données si le navigateur est réinitialisé.</p><button class="primary" onclick="exportData()">Exporter mes données</button></div><div class="panel"><h2>Importer une sauvegarde</h2><input id="file" class="field" type="file" accept=".json,application/json"><button class="secondary" onclick="importData()">Importer le fichier</button></div></section>
+<section class="view" id="settings"><p class="eyebrow">Configuration</p><h1>Paramètres</h1><div class="panel"><h2>Version</h2><p>LUCIEN 1.0 — prototype iPad</p><p>Moteur IA : pas encore connecté</p><p>Stockage : navigateur local</p></div><div class="panel"><h2>Confidentialité</h2><p class="sub">Effacer les données supprime les notes et projets de ce navigateur. Exporte-les avant.</p><button class="secondary" onclick="clearAll()">Effacer les données locales</button></div></section>
+</main>
+<nav><div class="navinner">
+<button class="navbtn active" data-id="home" onclick="show('home')"><span>⌂</span>Accueil</button>
+<button class="navbtn" data-id="chat" onclick="show('chat')"><span>◌</span>Assistant</button>
+<button class="navbtn" data-id="memory" onclick="show('memory')"><span>⌁</span>Mémoire</button>
+<button class="navbtn" data-id="workshop" onclick="show('workshop')"><span>▧</span>Atelier</button>
+<button class="navbtn" data-id="settings" onclick="show('settings')"><span>⚙</span>Réglages</button>
+</div></nav></div>
+<script>
+const KEY='lucien_ipad_prototype_1';let data={memories:[],projects:[],messages:[]};
+function load(){try{const x=localStorage.getItem(KEY);if(x)data={...data,...JSON.parse(x)}}catch(e){alert('Le stockage local du navigateur semble indisponible.')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch(e){alert('Impossible d’enregistrer : espace de stockage indisponible.');return false}}
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function show(id){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.id===id));if(id==='memory')renderMemories();if(id==='workshop')renderProjects();window.scrollTo(0,0)}
+function addMemory(){let x=document.getElementById('memoryInput'),v=x.value.trim();if(!v)return;data.memories.unshift({id:Date.now(),text:v,date:new Date().toLocaleString('fr-FR')});if(save()){x.value='';renderMemories()}}
+function renderMemories(){let e=document.getElementById('memories');e.innerHTML=data.memories.length?data.memories.map(x=>`<div class="item"><b>${safe(x.text)}</b><small>${safe(x.date||'')}</small><button class="secondary" onclick="delMemory(${x.id})">Supprimer</button></div>`).join(''):'Aucune information enregistrée.'}
+function delMemory(id){data.memories=data.memories.filter(x=>x.id!==id);save();renderMemories()}
+function addProject(){let n=document.getElementById('projectName'),d=document.getElementById('projectDesc');if(!n.value.trim()){alert('Indique le nom du projet.');return}data.projects.unshift({id:Date.now(),name:n.value.trim(),desc:d.value.trim(),date:new Date().toLocaleDateString('fr-FR')});if(save()){n.value='';d.value='';renderProjects()}}
+function renderProjects(){let e=document.getElementById('projects');e.innerHTML=data.projects.length?data.projects.map(x=>`<div class="item"><b>${safe(x.name)}</b><small>${safe(x.date||'')}</small><p>${safe(x.desc||'')}</p><button class="secondary" onclick="delProject(${x.id})">Supprimer</button></div>`).join(''):'Aucun projet enregistré.'}
+function delProject(id){data.projects=data.projects.filter(x=>x.id!==id);save();renderProjects()}
+function send(){let x=document.getElementById('msg'),v=x.value.trim();if(!v)return;data.messages.unshift({text:v,date:new Date().toISOString()});save();let log=document.getElementById('chatlog'),u=document.createElement('div'),b=document.createElement('div');u.className='bubble user';u.textContent=v;b.className='bubble bot';b.textContent='Message ajouté à la conversation de démonstration. Le moteur IA n’est pas encore connecté.';log.append(u,b);x.value=''}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='lucien-sauvegarde.json';a.click();URL.revokeObjectURL(url)}
+function importData(){let f=document.getElementById('file').files[0];if(!f){alert('Choisis un fichier JSON.');return}let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.memories)||!Array.isArray(x.projects))throw 0;data={...data,...x};save();renderMemories();renderProjects();alert('Sauvegarde importée.')}catch(e){alert('Fichier de sauvegarde LUCIEN invalide.')}};r.readAsText(f)}
+function clearAll(){if(confirm('Effacer les notes, projets et messages enregistrés dans ce navigateur ?')){data={memories:[],projects:[],messages:[]};save();renderMemories();renderProjects();document.getElementById('chatlog').innerHTML=''}}
+load();renderMemories();renderProjects();
+</script>
+</body></html>
