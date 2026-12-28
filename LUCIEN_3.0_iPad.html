@@ -1,0 +1,178 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101b33"><title>LUCIEN 3.0</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#172033;font:15px -apple-system,BlinkMacSystemFont,sans-serif}header{background:#101b33;color:white;padding:18px;position:sticky;top:0}.brand{font-size:23px;font-weight:800;letter-spacing:1.5px}.sub,.muted,.small{color:#778196;font-size:13px;line-height:1.5}.sub{color:#cbd3e2}main{max-width:760px;margin:auto;padding:16px 14px 100px}.page{display:none}.page.active{display:block}h1{font-size:23px}h2{font-size:18px}.card{background:white;border:1px solid #e3e7ef;border-radius:15px;padding:15px;margin:12px 0}button{border:0;border-radius:10px;padding:12px 14px;background:#315ee8;color:white;font-weight:650;margin:4px 3px 4px 0}button.secondary{background:#edf1fb;color:#263b73}input,textarea{width:100%;padding:12px;border:1px solid #dfe4ed;border-radius:10px;font:inherit;margin:5px 0}textarea{min-height:75px}nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid #e3e7ef;display:flex;justify-content:space-around;padding:7px 2px calc(7px + env(safe-area-inset-bottom))}nav button{background:transparent;color:#66718a;font-size:11px;padding:8px 4px}nav button.active{color:#315ee8}.status{background:#edf2fc;padding:11px;border-radius:10px;font-size:13px;margin:10px 0}.msg{padding:11px;border-radius:12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}.user{background:#e8efff;margin-left:10%}.bot{background:#f0f2f6;margin-right:8%}.item{padding:10px 0;border-bottom:1px solid #e5e8ef}#chatlog{max-height:46vh;overflow:auto}
+</style></head><body><header><div class="brand">LUCIEN</div><div class="sub">Assistant personnel · IA locale avec mémoire améliorée</div></header><main>
+<section id="home" class="page active"><h1>Bienvenue</h1><p class="muted">Ton espace personnel, avec une IA qui fonctionne dans Safari.</p><div class="card"><h2>État du cerveau IA</h2><div id="homeStatus" class="status">Modèle non chargé.</div><button onclick="loadModel()">Charger le cerveau IA</button><p class="small">Le premier chargement nécessite Internet et télécharge le modèle sur l’appareil.</p></div></section>
+<section id="assistant" class="page"><h1>Assistant</h1><div id="modelStatus" class="status">Modèle non chargé.</div><button onclick="loadModel()">Charger / reconnecter l’IA</button><button class="secondary" onclick="clearChat()">Nouvelle discussion</button><div id="chatlog" class="card"><p class="muted">Charge le modèle pour commencer.</p></div><textarea id="prompt" placeholder="Écris ton message à LUCIEN…"></textarea><button id="sendBtn" onclick="sendMessage()">Envoyer</button><p class="small">Les réponses sont générées sur l’iPad. LUCIEN relit les souvenirs enregistrés avant chaque réponse et peut enregistrer certaines informations quand tu lui demandes explicitement de les retenir.</p></section>
+<section id="memory" class="page"><h1>Mémoire</h1><p class="muted">Notes conservées dans Safari sur cet iPad.</p><textarea id="memoryText" placeholder="Information à retenir…"></textarea><button onclick="addMemory()">Enregistrer</button><div class="card" id="memoryList"></div></section>
+<section id="atelier" class="page"><h1>Atelier</h1><input id="projectName" placeholder="Nom du projet"><textarea id="projectDesc" placeholder="Description (facultative)"></textarea><button onclick="addProject()">Ajouter le projet</button><div class="card" id="projectList"></div></section>
+<section id="library" class="page"><h1>Bibliothèque</h1><div class="card"><p class="muted">Exporte tes mémoires et projets pour les conserver dans Fichiers.</p><button onclick="exportData()">Exporter mes données</button><input id="importFile" type="file" accept="application/json" onchange="importData(event)"></div></section>
+<section id="settings" class="page"><h1>Paramètres</h1><div class="card"><h2>Modèle IA</h2><p class="muted">Llama-3.2-1B-Instruct-q4f32_1-MLC</p><div id="settingsStatus" class="status">Non chargé</div><button onclick="loadModel()">Charger le modèle</button></div><div class="card muted">Les données restent dans le stockage du navigateur. Exporte régulièrement une sauvegarde.</div></section></main>
+<nav><button class="active" onclick="showPage('home',this)">Accueil</button><button onclick="showPage('assistant',this)">Assistant</button><button onclick="showPage('memory',this)">Mémoire</button><button onclick="showPage('atelier',this)">Atelier</button><button onclick="showPage('library',this)">Bibliothèque</button><button onclick="showPage('settings',this)">Réglages</button></nav>
+<script type="module">
+const MODEL="Llama-3.2-1B-Instruct-q4f32_1-MLC";
+let engine=null,loading=false,busy=false;
+const $=id=>document.getElementById(id);
+const read=(k,d=[])=>{try{return JSON.parse(localStorage.getItem("lucien_"+k)||"null")??d}catch{return d}};
+const save=(k,v)=>localStorage.setItem("lucien_"+k,JSON.stringify(v));
+let memories=read("memories"),projects=read("projects"),history=read("history");
+
+function status(t){["homeStatus","modelStatus","settingsStatus"].forEach(id=>{if($(id))$(id).textContent=t})}
+window.showPage=(id,b)=>{
+  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+  $(id).classList.add("active");
+  document.querySelectorAll("nav button").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");render();
+};
+
+window.loadModel=async()=>{
+  if(engine){status("IA prête. Le modèle est chargé sur cet iPad.");return}
+  if(loading)return;
+  loading=true;status("Connexion au moteur IA local…");
+  try{
+    const w=await import("https://esm.run/@mlc-ai/web-llm");
+    engine=await w.CreateMLCEngine(MODEL,{
+      initProgressCallback:p=>status(p.text||("Chargement : "+Math.round((p.progress||0)*100)+"%"))
+    });
+    status("IA prête. Le modèle fonctionne sur cet iPad.");
+    renderChat();
+  }catch(e){
+    status("Chargement impossible : "+(e?.message||e)+". Vérifie Internet puis réessaie.");
+  }finally{loading=false}
+};
+
+function memoryContext(){
+  if(!memories.length)return "Aucun souvenir personnel n’est encore enregistré.";
+  return memories.slice(0,40).map(m=>"- "+m.text).join("\n");
+}
+function captureExplicitMemory(text){
+  const t=text.trim();
+  const patterns=[
+    /(?:retiens|souviens-toi|mémorise|garde en mémoire)(?:\s+que)?\s*[:,-]?\s*(.+)/i,
+    /(?:je m'appelle|je m’appelle)\s+([^.!?\n]+)/i,
+    /(?:mon projet principal est|mon projet est)\s+([^.!?\n]+)/i
+  ];
+  let candidate="";
+  for(const p of patterns){const m=t.match(p);if(m){candidate=(m[1]||m[0]).trim();break}}
+  if(!candidate)return;
+  candidate=candidate.replace(/^["“]|["”]$/g,"").trim();
+  if(candidate.length<3||candidate.length>500)return;
+  const normalized=candidate.toLocaleLowerCase("fr");
+  if(memories.some(m=>String(m.text).toLocaleLowerCase("fr")===normalized))return;
+  memories.unshift({id:Date.now(),text:candidate,automatic:true});
+  memories=memories.slice(0,100);
+  save("memories",memories);
+  renderMemory();
+}
+function systemPrompt(){
+ return `Tu es LUCIEN, un assistant personnel francophone.
+OBJECTIF : comprendre exactement la demande, puis fournir une réponse utile, claire et adaptée.
+
+RÈGLES DE COMPRÉHENSION
+- Identifie d’abord ce que la personne demande réellement. Ne réponds pas à une autre question.
+- Tiens compte du contexte récent de la conversation et des souvenirs ci-dessous.
+- Si une demande est ambiguë ou s’il manque une information indispensable, pose UNE question courte au lieu d’inventer.
+- Pour une demande en plusieurs parties, traite chaque partie dans l’ordre.
+- Si l’utilisateur demande une action que tu ne peux pas effectuer, explique clairement cette limite et propose l’étape réalisable.
+- Ne prétends jamais avoir navigué sur Internet, modifié un fichier, exécuté un programme ou effectué une action si ce n’est pas vrai.
+- N’invente pas de faits, de capacités, de résultats ni de souvenirs. Signale l’incertitude.
+- Réponds en français naturel, avec des phrases simples et précises. Évite les formules creuses et les répétitions.
+- Pour les tâches complexes, organise la réponse en étapes courtes. Pour une question simple, réponds directement.
+- Ne révèle pas ton raisonnement interne détaillé ; donne seulement les explications utiles.
+
+IDENTITÉ ET MÉMOIRE
+- Ton nom est LUCIEN.
+- Les souvenirs ci-dessous sont les informations personnelles enregistrées. Utilise-les uniquement lorsqu’ils sont pertinents.
+- Un message dans l’historique n’est pas automatiquement un souvenir durable.
+- Si un souvenir contredit la demande actuelle, donne priorité à la demande actuelle et demande confirmation si nécessaire.
+
+SOUVENIRS ENREGISTRÉS :
+${memoryContext()}`;
+}
+function renderChat(){
+  const box=$("chatlog");box.innerHTML="";
+  if(!history.length){box.innerHTML='<p class="muted">Aucun message. Charge le modèle pour commencer.</p>';return}
+  history.forEach(m=>{
+    const d=document.createElement("div");d.className="msg "+(m.role==="user"?"user":"bot");
+    d.textContent=(m.role==="user"?"Toi : ":"LUCIEN : ")+m.content;box.append(d);
+  });
+  box.scrollTop=box.scrollHeight;
+}
+window.sendMessage=async()=>{
+  const t=$("prompt").value.trim();
+  if(!t||busy)return;
+  if(!engine){status("Charge d’abord le modèle.");return}
+  $("prompt").value="";busy=true;$("sendBtn").disabled=true;
+  history.push({role:"user",content:t});
+  captureExplicitMemory(t);
+  renderChat();
+  try{
+    const msgs=[{role:"system",content:systemPrompt()},...history.slice(-12)];
+    const r=await engine.chat.completions.create({
+      messages:msgs,temperature:0.45,max_tokens:850,
+      frequency_penalty:0.15
+    });
+    const answer=(r.choices?.[0]?.message?.content||"Je n’ai pas réussi à formuler une réponse. Peux-tu reformuler ?");
+    history.push({role:"assistant",content:answer});
+    history=history.slice(-80);save("history",history);renderChat();
+  }catch(e){
+    history.push({role:"assistant",content:"Je rencontre une erreur pendant la réponse : "+(e?.message||e)});
+    save("history",history);renderChat();
+  }finally{busy=false;$("sendBtn").disabled=false}
+};
+window.clearChat=()=>{
+  history=[];save("history",history);renderChat();
+};
+window.addMemory=()=>{
+  const t=$("memoryText").value.trim();if(!t)return;
+  if(!memories.some(m=>m.text.toLocaleLowerCase("fr")===t.toLocaleLowerCase("fr")))
+    memories.unshift({id:Date.now(),text:t});
+  memories=memories.slice(0,100);save("memories",memories);
+  $("memoryText").value="";renderMemory();
+};
+window.delMemory=id=>{memories=memories.filter(x=>x.id!==id);save("memories",memories);renderMemory()};
+function renderMemory(){
+  const b=$("memoryList");b.innerHTML="";
+  if(!memories.length){b.textContent="Aucune information enregistrée.";return}
+  memories.forEach(m=>{
+    const d=document.createElement("div");d.className="item";
+    const s=document.createElement("span");s.textContent=m.text+(m.automatic?" (enregistré automatiquement)":"");
+    const x=document.createElement("button");x.className="secondary";x.textContent="Supprimer";x.onclick=()=>delMemory(m.id);
+    d.append(s,x);b.append(d);
+  });
+}
+window.addProject=()=>{
+  const n=$("projectName").value.trim();if(!n)return;
+  projects.unshift({id:Date.now(),name:n,desc:$("projectDesc").value.trim()});
+  save("projects",projects);$("projectName").value="";$("projectDesc").value="";renderProjects();
+};
+window.delProject=id=>{projects=projects.filter(x=>x.id!==id);save("projects",projects);renderProjects()};
+function renderProjects(){
+  const b=$("projectList");b.innerHTML="";
+  if(!projects.length){b.textContent="Aucun projet.";return}
+  projects.forEach(p=>{
+    const d=document.createElement("div");d.className="item";
+    const s=document.createElement("strong");s.textContent=p.name;
+    const q=document.createElement("p");q.textContent=p.desc;
+    const x=document.createElement("button");x.className="secondary";x.textContent="Supprimer";x.onclick=()=>delProject(p.id);
+    d.append(s,q,x);b.append(d);
+  });
+}
+window.exportData=()=>{
+  const blob=new Blob([JSON.stringify({app:"LUCIEN",version:"3.0",memories,projects,history},null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="LUCIEN-sauvegarde.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.importData=async e=>{
+  try{
+    if(!e.target.files?.[0])return;
+    const d=JSON.parse(await e.target.files[0].text());
+    memories=Array.isArray(d.memories)?d.memories:memories;
+    projects=Array.isArray(d.projects)?d.projects:projects;
+    history=Array.isArray(d.history)?d.history:history;
+    save("memories",memories);save("projects",projects);save("history",history);
+    render();alert("Sauvegarde importée.");
+  }catch{alert("Sauvegarde invalide.")}
+};
+function render(){renderChat();renderMemory();renderProjects()}
+render();status("Modèle non chargé. Appuie sur « Charger le cerveau IA ».");
+</script></body></html>
